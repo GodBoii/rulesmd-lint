@@ -20,6 +20,18 @@ def _sarif_level(severity: Severity) -> str:
     return "note"
 
 
+def render_summary(report: LintReport) -> str:
+    """Render just the last line of the human-readable report."""
+    file_word = "file" if len(report.files) == 1 else "files"
+    mode = " (strict)" if report.options.strict and report.exit_code != 0 else ""
+    separator = "; " if report.status_label == "PASS" else " | "
+    return (
+        f"{report.status_label}{mode}: {len(report.files)} {file_word} checked "
+        f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines){separator}"
+        f"{report.error_count} error(s), {report.warning_count} warning(s)."
+    )
+
+
 def render_table(report: LintReport) -> str:
     """Render a deterministic ASCII terminal table."""
     lines: list[str] = [
@@ -82,21 +94,7 @@ def render_table(report: LintReport) -> str:
             )
         lines.append(f_sep)
 
-    file_word = "file" if len(report.files) == 1 else "files"
-    mode = " (strict)" if report.options.strict and report.exit_code != 0 else ""
-    if report.status_label == "PASS":
-        lines.append(
-            f"PASS: {len(report.files)} {file_word} checked "
-            f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines); "
-            f"{report.error_count} error(s), {report.warning_count} warning(s)."
-        )
-    else:
-        lines.append(
-            f"FAIL{mode}: {len(report.files)} {file_word} checked "
-            f"({report.total_tokens:,} est. tokens, {report.total_lines:,} lines) | "
-            f"{report.error_count} error(s), {report.warning_count} warning(s)."
-        )
-
+    lines.append(render_summary(report))
     return "\n".join(lines)
 
 

@@ -87,6 +87,9 @@ rulesmd-lint check --root . --no-skill-discovery
 # Check specific files explicitly or disable individual rules
 rulesmd-lint check --file AGENTS.md CLAUDE.md --disable RMD005
 
+# Print only the table’s PASS/FAIL summary without paths or findings (same exit codes)
+rulesmd-lint check --root . --summary-only
+
 # Emit schema-versioned JSON or GitHub Code Scanning SARIF 2.1.0 in CI
 rulesmd-lint check --root examples/broken_repo --format json
 rulesmd-lint check --root examples/broken_repo --format sarif

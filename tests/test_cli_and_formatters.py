@@ -127,6 +127,49 @@ def test_cli_strict_and_disable_flags(tmp_path: Path, capsys: pytest.CaptureFixt
     capsys.readouterr()
 
 
+@pytest.mark.parametrize(
+    ("example", "flags", "expected"),
+    [
+        ("clean_repo", [], 0),
+        ("broken_repo", [], 1),
+        ("clean_repo", ["--max-lines", "1", "--strict"], 1),
+    ],
+)
+def test_cli_summary_only(
+    example: str, flags: list[str], expected: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["check", "--root", str(REPO_ROOT / "examples" / example), *flags]
+    assert main(args) == expected
+    table = capsys.readouterr().out.splitlines()
+    assert main([*args, "--summary-only"]) == expected
+    summary = capsys.readouterr()
+    assert summary.out.splitlines() == [table[-1]]
+    assert summary.err == ""
+    assert (
+        "est. tokens" in summary.out and "error(s)" in summary.out and "warning(s)" in summary.out
+    )
+    assert "FAKE_EXAMPLE_TOKEN_0000000000" not in summary.out and "devuser" not in summary.out
+
+
+@pytest.mark.parametrize("output_format", ["json", "sarif"])
+def test_summary_only_rejects_machine_formats(
+    output_format: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["check", "--summary-only", "--format", output_format]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "--summary-only" in output.err
+
+
+def test_summary_only_preserves_operational_errors(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["check", "--summary-only", "--root", str(tmp_path)]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "ERROR:" in output.err
+
+
 def test_cli_operational_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 2
     capsys.readouterr()
